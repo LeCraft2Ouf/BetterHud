@@ -16,7 +16,6 @@ import kr.toxicity.hud.placeholder.PlaceholderSource
 import kr.toxicity.hud.resource.GlobalResource
 import kr.toxicity.hud.util.ifNull
 import java.io.File
-import java.text.DecimalFormat
 import java.util.*
 import java.util.function.Function
 import java.util.regex.Pattern
@@ -29,8 +28,6 @@ object PlaceholderManagerImpl : PlaceholderManager, BetterHudManager {
     private val castPattern = Pattern.compile("(\\((?<type>[a-zA-Z]+)\\))")
     private val stringPattern = Pattern.compile("'(?<content>[\\w|\\W]+)'")
     private val equationPatter = Pattern.compile("(@(?<equation>(([()\\-+*./%, ]|[a-zA-Z]|[0-9])+)))")
-
-    private val doubleDecimal = DecimalFormat("#.###")
 
     private val number = PlaceholderContainerImpl(
         "number",
@@ -66,7 +63,7 @@ object PlaceholderManagerImpl : PlaceholderManager, BetterHudManager {
             it.toDoubleOrNull()
         },
         {
-            doubleDecimal.format(it)
+            ConfigManagerImpl.createDecimalFormat("#.###").format(it)
         },
         mapOf(
             "evaluate" to { n, e ->
@@ -74,7 +71,7 @@ object PlaceholderManagerImpl : PlaceholderManager, BetterHudManager {
             }
         ),
         { a, b ->
-            DecimalFormat(b).format(a)
+            ConfigManagerImpl.createDecimalFormat(b).format(a)
         }
     )
     private val string = PlaceholderContainerImpl(

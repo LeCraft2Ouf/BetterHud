@@ -5,6 +5,8 @@ debug-level: assets
 metrics: true
 version-check: true
 number-format: "#,###.#"
+# Locale pour les motifs number-format (#,###, etc.) : ROOT (défaut, style US), FR / FRANCE, DE, IT, default (JVM), ou tag BCP 47 (ex. fr_FR).
+number-format-locale: ROOT
 tick-speed: 1
 namespace: "betterhud"
 default-font-name: "font.ttf"

@@ -12,6 +12,8 @@ import kr.toxicity.hud.resource.KeyResource
 import kr.toxicity.hud.util.*
 import java.io.File
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 object ConfigManagerImpl : BetterHudManager, ConfigManager {
 
@@ -39,7 +41,14 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
     var versionCheck = true
         private set
 
-    var numberFormat = DecimalFormat("#,###.#")
+    var numberFormat = DecimalFormat("#,###.#", DecimalFormatSymbols.getInstance(Locale.ROOT))
+        private set
+
+    /**
+     * Locale appliquée aux [DecimalFormat] créés à partir de `number-format` et des motifs YAML
+     * (séparateurs milliers / décimaux : ex. [Locale.FRANCE] → espace fine + virgule).
+     */
+    var numberFormatLocale: Locale = Locale.ROOT
         private set
     var defaultFontName = "font.ttf"
         private set
@@ -150,13 +159,15 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
                 }
             }
             tickSpeed = yaml.getAsLong("tick-speed", 1)
-            numberFormat = yaml["number-format"]?.asString()?.let {
+            numberFormatLocale = yaml["number-format-locale"]?.asString()?.let(::parseNumberFormatLocale)
+                ?: Locale.ROOT
+            numberFormat = yaml["number-format"]?.asString()?.let { pattern ->
                 runCatching {
-                    DecimalFormat(it)
+                    createDecimalFormat(pattern)
                 }.handleFailure {
-                    "Unable to read this number-format: $it"
+                    "Unable to read this number-format: $pattern"
                 }.getOrNull()
-            } ?: DecimalFormat("#,###.#")
+            } ?: createDecimalFormat("#,###.#")
             disableToBedrockPlayer = yaml.getAsBoolean("disable-to-bedrock-player", true)
             yaml["build-folder-location"]?.asString()?.let {
                 buildFolderLocation = it.replace('/', File.separatorChar)
@@ -217,6 +228,29 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
         }
     }
     override fun end() {
+    }
+
+    fun createDecimalFormat(pattern: String): DecimalFormat =
+        DecimalFormat(pattern, DecimalFormatSymbols.getInstance(numberFormatLocale))
+
+    private fun parseNumberFormatLocale(raw: String): Locale {
+        val s = raw.trim()
+        if (s.isEmpty()) return Locale.ROOT
+        return when (s.uppercase(Locale.ROOT)) {
+            "DEFAULT" -> Locale.getDefault(Locale.Category.FORMAT)
+            "ROOT" -> Locale.ROOT
+            "US", "EN_US" -> Locale.US
+            "UK", "GB", "EN_GB" -> Locale.UK
+            "FR", "FR_FR", "FRANCE", "FRENCH" -> Locale.FRANCE
+            "DE", "DE_DE", "GERMAN", "GERMANY" -> Locale.GERMANY
+            "IT", "IT_IT", "ITALY", "ITALIAN" -> Locale.ITALY
+            else -> runCatching {
+                Locale.forLanguageTag(s.replace('_', '-'))
+            }.getOrElse {
+                warn("Unknown number-format-locale: $raw, using ROOT")
+                Locale.ROOT
+            }
+        }
     }
 
     override fun getBossbarLine(): Int = line
