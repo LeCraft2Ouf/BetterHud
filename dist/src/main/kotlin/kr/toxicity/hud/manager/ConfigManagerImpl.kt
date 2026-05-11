@@ -12,6 +12,8 @@ import kr.toxicity.hud.resource.KeyResource
 import kr.toxicity.hud.util.*
 import java.io.File
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 object ConfigManagerImpl : BetterHudManager, ConfigManager {
 
@@ -39,8 +41,26 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
     var versionCheck = true
         private set
 
-    var numberFormat = DecimalFormat("#,###.#")
+    /**
+     * Séparateurs pour [numberFormat] et [decimalFormat]. Défaut US (inchangé vs anciennes configs).
+     * Ex. [Locale.FRANCE] via `number-format-locale: FR` dans config.yml.
+     */
+    var numberFormatLocale: Locale = Locale.US
         private set
+
+    var numberFormat = DecimalFormat("#,###.#", DecimalFormatSymbols.getInstance(Locale.US))
+        private set
+
+    /** Nombres décimaux courts (placeholders `number`). */
+    var smallNumberFormat = DecimalFormat("#.###", DecimalFormatSymbols.getInstance(Locale.US))
+        private set
+
+    /** Entiers avec séparateurs de milliers ([Number.withDecimal]). */
+    var integerDisplayFormat = DecimalFormat("#,###", DecimalFormatSymbols.getInstance(Locale.US))
+        private set
+
+    fun decimalFormat(pattern: String): DecimalFormat =
+        DecimalFormat(pattern, DecimalFormatSymbols.getInstance(numberFormatLocale))
     var defaultFontName = "font.ttf"
         private set
     var tickSpeed = 1L
@@ -150,13 +170,16 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
                 }
             }
             tickSpeed = yaml.getAsLong("tick-speed", 1)
-            numberFormat = yaml["number-format"]?.asString()?.let {
+            numberFormatLocale = parseNumberFormatLocale(yaml.getAsString("number-format-locale", ""))
+            numberFormat = yaml["number-format"]?.asString()?.let { pat ->
                 runCatching {
-                    DecimalFormat(it)
+                    decimalFormat(pat)
                 }.handleFailure {
-                    "Unable to read this number-format: $it"
+                    "Unable to read this number-format: $pat"
                 }.getOrNull()
-            } ?: DecimalFormat("#,###.#")
+            } ?: decimalFormat("#,###.#")
+            smallNumberFormat = decimalFormat("#.###")
+            integerDisplayFormat = decimalFormat("#,###")
             disableToBedrockPlayer = yaml.getAsBoolean("disable-to-bedrock-player", true)
             yaml["build-folder-location"]?.asString()?.let {
                 buildFolderLocation = it.replace('/', File.separatorChar)
@@ -217,6 +240,18 @@ object ConfigManagerImpl : BetterHudManager, ConfigManager {
         }
     }
     override fun end() {
+    }
+
+    private fun parseNumberFormatLocale(raw: String): Locale {
+        if (raw.isBlank()) {
+            return Locale.US
+        }
+        return when (raw.trim().uppercase()) {
+            "FR", "FR_FR", "FRENCH" -> Locale.FRANCE
+            else -> runCatching {
+                Locale.forLanguageTag(raw.trim().replace('_', '-'))
+            }.getOrElse { Locale.US }
+        }
     }
 
     override fun getBossbarLine(): Int = line

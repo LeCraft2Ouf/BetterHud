@@ -5,6 +5,8 @@ debug-level: assets
 metrics: true
 version-check: true
 number-format: "#,###.#"
+# Locale des séparateurs (milliers / décimale). FR = français. Vide = US (comportement historique).
+number-format-locale: ""
 tick-speed: 1
 namespace: "betterhud"
 default-font-name: "font.ttf"

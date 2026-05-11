@@ -140,7 +140,7 @@ interface TextLayout : HudLayout<TextElement> {
             TEquation(it)
         } ?: TEquation.t
         override val numberFormat: DecimalFormat = yamlObject["number-format"]?.asString()?.let {
-            DecimalFormat(it)
+            ConfigManagerImpl.decimalFormat(it)
         } ?: ConfigManagerImpl.numberFormat
         override val disableNumberFormat: Boolean = yamlObject.getAsBoolean("disable-number-format", true)
         override val background: BackgroundInfo = BackgroundInfo(

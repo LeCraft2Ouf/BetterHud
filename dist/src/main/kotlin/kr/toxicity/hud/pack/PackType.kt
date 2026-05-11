@@ -11,7 +11,6 @@ import java.math.BigInteger
 import java.nio.file.Files
 import java.security.DigestOutputStream
 import java.security.MessageDigest
-import java.text.DecimalFormat
 import java.util.*
 import java.util.function.Function
 import java.util.stream.Collectors
@@ -107,9 +106,8 @@ enum class PackType {
     },
     ;
     companion object {
-        private val decimal = DecimalFormat("#,###.###")
-
         private fun Long.mbFormat(): String {
+            val decimal = ConfigManagerImpl.decimalFormat("#,###.###")
             return "${decimal.format(BigDecimal("$this.000") / BigDecimal("1048576.000"))}MB"
         }
 
